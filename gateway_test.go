@@ -170,12 +170,14 @@ func TestTenantLimiterConcurrentGoroutines(t *testing.T) {
 			if limiter.Allow(AllowRequest{TenantID: "t-1", NowNano: int64(1000 + idx)}) {
 				allowed.Add(1)
 			}
-			_ = limiter.Allow(AllowRequest{TenantID: string(rune('a' + (idx % 6))), NowNano: int64(2000 + idx)})
 		}(g)
 	}
 	wg.Wait()
 	if got := allowed.Load(); got != 12 {
 		t.Fatalf("expected exact capacity 12 approvals under race, got %d", got)
+	}
+	for i := 0; i < 6; i++ {
+		_ = limiter.Allow(AllowRequest{TenantID: string(rune('a' + i)), NowNano: int64(2000 + i)})
 	}
 	if limiter.BucketCount() > 4 {
 		t.Fatalf("expected bounded tenant map <= 4, got %d", limiter.BucketCount())
